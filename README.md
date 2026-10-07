@@ -1,20 +1,17 @@
 # SAM-CLIP
 [Yiyuan Lin](https://yiyuanlinxx.github.io/), Zachary Dashner, Ana Jimenez, Dustin Wilkerson, [Lance Cadle-Davidson](https://cals.cornell.edu/people/lance-cadle-davidson), [Summaira Riaz](https://vitisgen3.umn.edu/summaira-riaz), [Yu Jiang](https://cals.cornell.edu/people/yu-jiang)
 
-[[**`Paper`**](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6170008)] [[**`Dataset`**](https://cornell.app.box.com/folder/359649298815?s=qkofzu5b24hqkev6y9raga9t9ihoc5l1)] [[**`BibTex`**](#Citation)] [[**`Docker`**](https://github.com/YiyuanLinXX/SAM-CLIP/tree/docker-release#readme)]
+[[**`Paper`**](https://doi.org/10.1016/j.aiia.2026.09.006)] [[**`Dataset`**](https://cornell.app.box.com/folder/359649298815?s=qkofzu5b24hqkev6y9raga9t9ihoc5l1)] [[**`BibTex`**](#Citation)] [[**`Docker`**](https://github.com/YiyuanLinXX/SAM-CLIP/tree/docker-release#readme)]
 
 ---
 
-This is the official implementation of **SAM-CLIP** proposed in our paper [Integrating Large Multi-Modal Models for Automated Powdery Mildew Phenotyping in Grapevines](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6170008), a large multi-modal model where Segment Anything Model (SAM) extended with Contrastive Language-Image Pretraining (CLIP) embeddings for improved segmentation performance. It enables accurate segmentation of powdery mildew and canopy structures under challenging field conditions using active illumination and multi-modal inputs.
+This is the official implementation of **SAM-CLIP** proposed in our paper [Integrating Large Multi-Modal Models for Automated Powdery Mildew Phenotyping in Grapevines](https://doi.org/10.1016/j.aiia.2026.09.006), a large multi-modal model where Segment Anything Model (SAM) extended with Contrastive Language-Image Pretraining (CLIP) embeddings for improved segmentation performance. It enables accurate segmentation of powdery mildew and canopy structures under challenging field conditions using active illumination and multi-modal inputs.
 
 <p align="center">
   <img src="assets/model_arch.png" width="80%" />
 </p>
 
-
 The imagery datasets were collected by our autonomous phenotyping robot [PPBv2](https://github.com/YiyuanLinXX/PPBv2) which is designed for high-throughput phenotyping in field environments and  optimized for tasks such as disease phenotyping, supporting precise  spatiotemporal mapping of phenotypic traits.
-
-
 
 ## Docker deployment
 
@@ -45,8 +42,6 @@ You can also use pip:
 ```bash
 pip install -r requirements.txt
 ```
-
-
 
 ## Getting Started
 
@@ -149,14 +144,16 @@ Other foundations for this codebase:
 
 Please cite our paper if you find our codes or paper helpful
 
-```bib
-@article{Lin2026,
-  title = {Integrating Large Multi-Modal Models for Automated Powdery Mildew Phenotyping in Grapevines},
-  url = {http://dx.doi.org/10.2139/ssrn.6170008},
-  DOI = {10.2139/ssrn.6170008},
-  publisher = {Elsevier BV},
-  author = {Lin,  Yiyuan and Dashner,  Zachary and Jimenez,  Ana and Wilkerson,  Dustin and Cadle-Davidson,  Lance  E. and Riaz,  Summaira and Jiang,  Yu},
-  year = {2026}
+```bibtex
+@article{LIN2026,
+  title = {Integrating large multi-modal models for automated powdery mildew phenotyping in grapevines},
+  journal = {Artificial Intelligence in Agriculture},
+  year = {2026},
+  issn = {2589-7217},
+  doi = {https://doi.org/10.1016/j.aiia.2026.09.006},
+  url = {https://www.sciencedirect.com/science/article/pii/S2589721726001157},
+  author = {Yiyuan Lin and Zachary Dashner and Ana Jimenez and Dustin Wilkerson and Lance Cadle-Davidson and Summaira Riaz and Yu Jiang},
+  keywords = {Large multi-modal model, Foundation model, Grape powdery mildew, High-throughput phenotyping, Semantic segmentation, SAM, CLIP, QTL analysis, Precision viticulture, Vineyard management}
 }
 
 @inproceedings{linEffectiveIntegrationVision2024,
