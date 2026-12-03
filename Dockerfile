@@ -1,30 +1,34 @@
-FROM pytorch/pytorch:1.13.1-cuda11.6-cudnn8-runtime@sha256:1e26efd426b0fecbfe7cf3d3ae5003fada6ac5a76eddc1e042857f5d049605ee
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 
-LABEL org.opencontainers.image.title="SAM_CLIP"
-LABEL org.opencontainers.image.description="Reproducible NVIDIA GPU environment for SAM_CLIP training, inference, and evaluation"
+LABEL org.opencontainers.image.title="SAM-CLIP" \
+      org.opencontainers.image.description="SAM3 and CLIP segmentation with CUDA 12.8"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    MPLBACKEND=Agg \
-    NVIDIA_VISIBLE_DEVICES=all \
     NVIDIA_DRIVER_CAPABILITIES=compute,utility \
-    SAM_CLIP_HOME=/opt/sam_clip
+    HOME=/tmp/sam-clip \
+    OMP_NUM_THREADS=4 \
+    OPENBLAS_NUM_THREADS=2
 
-WORKDIR ${SAM_CLIP_HOME}
-
-COPY requirements.txt constraints.txt ./
-RUN python -m pip install --upgrade "pip==23.3.2" \
-    && python -m pip install --constraint constraints.txt --requirement requirements.txt
-
-COPY app/ ./
-COPY scripts/gpu_check.py ./tools/gpu_check.py
-COPY docker/entrypoint.sh /usr/local/bin/sam-clip
-
-RUN chmod 0755 /usr/local/bin/sam-clip \
-    && mkdir -p /workspace/data /workspace/weights /workspace/checkpoints /workspace/outputs \
-    && python -m compileall -q ${SAM_CLIP_HOME}
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        bash git ca-certificates build-essential libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace
-ENTRYPOINT ["sam-clip"]
-CMD ["help"]
+
+RUN python -m pip install "setuptools==80.10.2" wheel \
+    && python -m pip install torch==2.10.0 torchvision==0.25.0 \
+        --index-url https://download.pytorch.org/whl/cu128
+
+COPY requirements.txt ./
+RUN python -m pip install --no-build-isolation -r requirements.txt \
+    && python -m pip check
+
+COPY . ./
+RUN mkdir -p weights ckpt runs inference_results \
+    && python -c "import torch, cv2, clip, sam3.model_builder; assert torch.version.cuda == '12.8'" \
+    && python -m unittest discover -s tests -q
+
+CMD ["python", "train.py", "--help"]

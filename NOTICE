@@ -1,0 +1,10 @@
+SAM-CLIP
+
+Project code: Copyright (c) 2025 Yiyuan Lin. See LICENSE.txt.
+
+External dependencies retain their respective licenses:
+- Meta SAM3: SAM License; https://github.com/facebookresearch/sam3
+- OpenAI CLIP: MIT License; https://github.com/openai/CLIP
+- PyTorch and torchvision: BSD-style licenses; https://github.com/pytorch
+
+Foundation weights are distributed separately under their providers' terms.
