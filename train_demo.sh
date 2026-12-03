@@ -1,39 +1,40 @@
 #!/bin/bash
 
-# fine-tuning using Adapter blocks
-# Update both Encoder and Mask Decoder
+# Run this script from the repository directory: bash train_demo.sh
+export CUDA_VISIBLE_DEVICES="0"  # Select a GPU.
 
-# Set CUDA device
-export CUDA_VISIBLE_DEVICES="0"
+# Dataset and task
+# Tasks: canopy, berry_cluster, foliage_dm, foliage_pm
+# The task name must match an entry in configs/tasks.json.
+task_id="foliage_pm"
+dataset_dir="./datasets/foliage_pm"
+checkpoint_dir="./runs/${task_id}"
 
-# Define variables
-arch="vit_b"  # Change this value as needed. Pick from "vit_h" and "vit_b"
+# Foundation weights
+sam3_weights="./weights/sam3.pt"
+clip_weights="./weights/ViT-L-14.pt"
+rgb_weights="./weights/convnext_tiny.pth"
 
-finetune_type="adapter"
-dataset_name="PM_2019"
-targets='combine_all' # make it as binary segmentation 'multi_all' for multi cls segmentation
-# Construct train and validation image list paths
-img_folder="./datasets"  # Assuming this is the folder where images are stored
-train_img_list="${img_folder}/${dataset_name}/train.csv"
-val_img_list="${img_folder}/${dataset_name}/val.csv"
+# Training settings
+batch_size=12
+accumulate=1      # Effective batch size = batch_size * accumulate.
+epochs=1000
+patience=60       # Stop after this many epochs without validation improvement.
+validate_every=5
 
+# train: train/resume; smoke: quick training check; export: evaluate after training.
+stage="train"
 
-# Construct the checkpoint directory argument
-dir_checkpoint="./ckpt/SAM_CLIP_${arch}_ed_${finetune_type}_${dataset_name}"
-
-# Run the Python script
-python train.py \
-    -if_warmup True \
-    -finetune_type "$finetune_type" \
-    -arch "$arch" \
-    -if_mask_decoder_adapter True \
-    -if_update_encoder True \
-    -if_encoder_adapter True \
-    -img_folder "$img_folder" \
-    -mask_folder "$img_folder" \
-    -sam_ckpt "./weights/sam_vit_b_01ec64.pth" \
-    -dataset_name "$dataset_name" \
-    -dir_checkpoint "$dir_checkpoint" \
-    -train_img_list "$train_img_list" \
-    -val_img_list "$val_img_list" \
-    -epochs 1000
+python train.py "$stage" \
+    --task-id "$task_id" \
+    --task-config "./configs/tasks.json" \
+    --manifest "${dataset_dir}/manifest.json" \
+    --weights "$sam3_weights" \
+    --clip-weights "$clip_weights" \
+    --rgb-weights "$rgb_weights" \
+    --output "$checkpoint_dir" \
+    --batch "$batch_size" \
+    --accumulate "$accumulate" \
+    --epochs "$epochs" \
+    --patience "$patience" \
+    --validate-every "$validate_every"

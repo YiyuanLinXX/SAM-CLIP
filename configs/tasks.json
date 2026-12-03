@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "tasks": {
+    "canopy": {
+      "enabled": true,
+      "host": "grapevine canopy as annotated in the dataset",
+      "sam_prompts": [
+        "grapevine canopy",
+        "grapevine foliage"
+      ],
+      "clip_positive": [
+        "a photo of a grapevine canopy",
+        "a photo of grapevine foliage",
+        "a photo of the leafy canopy of grapevines"
+      ],
+      "clip_negative": [
+        "a photo of the sky behind grapevines",
+        "a photo of bare vineyard soil",
+        "a photo of a vineyard support post",
+        "a photo of the background outside the grapevine canopy"
+      ],
+      "mode": "binary",
+      "ignore_values": []
+    },
+    "berry_cluster": {
+      "enabled": true,
+      "host": "grape berry cluster",
+      "sam_prompts": [
+        "grape berry clusters",
+        "bunches of grapes"
+      ],
+      "clip_positive": [
+        "a photo of a grape berry cluster",
+        "a photo of a bunch of grapes",
+        "a photo of grapes growing together in a cluster"
+      ],
+      "clip_negative": [
+        "a photo of grapevine leaves",
+        "a photo of grapevine branches",
+        "a photo of the sky behind grapevines",
+        "a photo of vineyard soil"
+      ],
+      "mode": "binary",
+      "ignore_values": []
+    },
+    "foliage_dm": {
+      "enabled": true,
+      "host": "grapevine leaf",
+      "disease": "downy mildew",
+      "sam_prompts": [
+        "downy mildew lesions on grapevine leaves",
+        "downy mildew affected areas on grape leaves"
+      ],
+      "clip_positive": [
+        "a photo of downy mildew lesions on a grapevine leaf",
+        "a photo of downy mildew affected areas on a grape leaf",
+        "a close-up photo of downy mildew symptoms on grapevine foliage"
+      ],
+      "clip_negative": [
+        "a photo of a healthy grapevine leaf",
+        "a photo of downy mildew lesions on grape berries in a cluster",
+        "a photo of powdery mildew lesions on a grapevine leaf",
+        "a photo of the background behind grapevine foliage"
+      ],
+      "mode": "binary",
+      "ignore_values": []
+    },
+    "foliage_pm": {
+      "enabled": true,
+      "host": "grapevine leaf",
+      "disease": "powdery mildew",
+      "sam_prompts": [
+        "powdery mildew lesions on grapevine leaves",
+        "white powdery mildew patches on grape leaves"
+      ],
+      "clip_positive": [
+        "a photo of powdery mildew lesions on a grapevine leaf",
+        "a photo of white powdery mildew patches on a grape leaf",
+        "a close-up photo of powdery mildew symptoms on grapevine foliage"
+      ],
+      "clip_negative": [
+        "a photo of a healthy grapevine leaf",
+        "a photo of powdery mildew lesions on grape berries in a cluster",
+        "a photo of bright reflections on a healthy grapevine leaf",
+        "a photo of the background behind grapevine foliage"
+      ],
+      "mode": "binary",
+      "ignore_values": []
+    }
+  }
+}
