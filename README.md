@@ -7,7 +7,10 @@
 
 This is the official implementation of **SAM-CLIP**, introduced in our paper [Integrating Large Multi-Modal Models for Automated Powdery Mildew Phenotyping in Grapevines](https://doi.org/10.1016/j.aiia.2026.09.006). SAM-CLIP combines segmentation and vision-language models for grapevine phenotyping under field conditions.
 
-The current version extends the method with **SAM3 encoder and decoder adapters, dense CLIP feature fusion, an RGB detail decoder, and Wiener–Bayes feedback**. It supports task-specific binary segmentation and combines full-image context with local image detail. SAM3 and CLIP foundation weights remain frozen, while their adapters, the RGB encoder/decoder, fusion layers, and feedback modules are trained.
+> [!IMPORTANT]
+>
+> The current version extends the method with **SAM3 encoder and decoder adapters, dense CLIP feature fusion, an RGB detail decoder, and Wiener–Bayes feedback**. It supports task-specific binary segmentation and combines full-image context with local image detail. SAM3 and CLIP foundation weights remain frozen, while their adapters, the RGB encoder/decoder, fusion layers, and feedback modules are trained.
+>
 
 <p align="center">
   <img src="assets/model_arch.png" width="80%" />
@@ -15,41 +18,64 @@ The current version extends the method with **SAM3 encoder and decoder adapters,
   <em>SAM-CLIP architecture presented in the original paper.</em>
 </p>
 
-The imagery datasets were collected by our autonomous phenotyping robot [PPBv2](https://github.com/YiyuanLinXX/PPBv2), which is designed for high-throughput phenotyping in field environments and optimized for tasks such as disease phenotyping, supporting precise spatiotemporal mapping of phenotypic traits.
+The imagery datasets were collected by our autonomous phenotyping robot [PPBv2](https://yiyuanlinxx.github.io/robots/ppbv2), which is designed for high-throughput phenotyping in field environments and optimized for tasks such as disease phenotyping, supporting precise spatiotemporal mapping of phenotypic traits.
 
 ## Docker deployment
 
-### Requirements
+The [**`docker-release` branch**](https://github.com/YiyuanLinXX/SAM-CLIP/tree/docker-release) provides the Docker workflow for the original SAM-CLIP implementation. Follow that branch's [README](https://github.com/YiyuanLinXX/SAM-CLIP/blob/docker-release/README.md) when using it. For the updated SAM3-based version, use the environment and commands below.
 
-Install [Docker Engine with Docker Compose](https://docs.docker.com/engine/install/) and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). The host needs an NVIDIA driver compatible with CUDA 12.8; a host Python or Conda environment is not required.
+## Pre-requisites
 
-The image uses Python 3.12, PyTorch 2.10.0, torchvision 0.25.0, and CUDA 12.8. The PyTorch versions follow the [official installation matrix](https://pytorch.org/get-started/previous-versions/).
+**Environment Setup**
 
-### Build and select a GPU
+Use Python 3.12 and a CUDA-capable NVIDIA GPU. Dependencies are listed in `requirements.txt`.
 
-Open `compose.yaml` and edit:
-
-- `device_ids`: the host GPU to use. Select exactly one GPU per container.
-- `user`: your host UID and GID, shown by `id -u` and `id -g`, so output files have the correct owner.
-
-GPU selection uses Docker Compose's [device reservations](https://docs.docker.com/compose/how-tos/gpu-support/). The selected GPU appears as GPU `0` inside the container; leave `CUDA_VISIBLE_DEVICES="0"` in the training and inference scripts.
+We recommend using **Conda**:
 
 ```bash
-docker compose build
-docker compose run --rm sam-clip python -c "import torch; print(torch.__version__, torch.version.cuda); print(torch.cuda.get_device_name(0))"
+conda env create -f environment.yml
+conda activate wb_sam_clip
 ```
 
-The image build checks dependencies, model imports, and CPU tests. Foundation weights and datasets are supplied separately and are not included in the image.
+You can also install the dependencies in an existing Python 3.12 environment:
 
-The repository is mounted at `/workspace`, so edits to scripts/configuration are available immediately and checkpoints/results remain on the host. Run all Compose commands from the repository directory. Rebuild the image after changing Python dependencies.
-
-To use datasets stored outside the repository, add a bind mount under `volumes` in `compose.yaml`, for example:
-
-```yaml
-      - /path/to/datasets:/data
+```bash
+python -m pip install -r requirements.txt
 ```
 
-Then use container paths such as `/data/foliage_pm` in the data preparation command and shell scripts. Prepare manifests inside the container so their paths match training and evaluation.
+PyTorch and torchvision must use matching CUDA builds. The current configuration uses PyTorch 2.10.0 and torchvision 0.25.0. Each training or inference process uses one GPU, selected in the corresponding shell script.
+
+## Pretrained foliage PM inference
+
+After setting up the environment, download `foliage_pm.pth` from the foliage PM entry on the [Releases page](https://github.com/YiyuanLinXX/SAM-CLIP/releases) and place it in `ckpt/`. This checkpoint segments **powdery mildew lesions on grapevine leaves**. It is not a berry disease or general disease model.
+
+Download the three matching [foundation weights](#foundation-weights) separately. The task checkpoint contains trained adapters, RGB/fusion/feedback parameters, prompts, and the selected threshold; it does not include the frozen SAM3 and CLIP parameters.
+
+```text
+ckpt/foliage_pm.pth
+weights/sam3.pt
+weights/ViT-L-14.pt
+weights/convnext_tiny.pth
+```
+
+Run from the repository root, replacing the input path and GPU as needed:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python inference_sam_clip.py \
+    --checkpoint ./ckpt/foliage_pm.pth \
+    --weights ./weights/sam3.pt \
+    --clip-weights ./weights/ViT-L-14.pt \
+    --rgb-weights ./weights/convnext_tiny.pth \
+    --input ./images \
+    --output ./inference_results/foliage_pm \
+    --batch 4
+```
+
+`--input` accepts one image or a directory. No masks, dataset manifest, or training step are needed for inference. Outputs are original-resolution binary masks named `<image_filename>.mask.png`, with `255` indicating a lesion. Add `--save-probabilities` for probability maps, or reduce `--batch` if GPU memory is insufficient. The batch size controls how many local views are processed together. Use a new output directory for each run.
+
+Alternatively, set `checkpoint="./ckpt/foliage_pm.pth"` and your input/output paths in `inference_sam_clip.bash`, then run `bash inference_sam_clip.bash`.
+
+The released foliage PM model was trained on 137 images, including the former test split, and selected using a separate 35-image validation split. It has no independent test score for this training run. Prompts and the validation-selected threshold are loaded automatically. Foundation checksums are verified when loading; use the exact versions recorded in the Release metadata.
 
 ## Getting Started
 
@@ -93,7 +119,7 @@ Keep crops from the same source image in the same split. In `groups.json`, assig
 Create the dataset manifest once before training:
 
 ```bash
-docker compose run --rm sam-clip python datasets/prepare_manifest.py \
+python datasets/prepare_manifest.py \
     --dataset-root ./datasets/foliage_pm \
     --train-csv ./datasets/foliage_pm/train.csv \
     --val-csv ./datasets/foliage_pm/val.csv \
@@ -106,8 +132,10 @@ docker compose run --rm sam-clip python datasets/prepare_manifest.py \
 This checks image/mask alignment, binary labels, and source-group/image-duplicate separation while preserving the supplied splits. When preparing several tasks with shared images, use consistent source-group IDs and split assignments across tasks. Check the combined manifests with:
 
 ```bash
-docker compose run --rm sam-clip python datasets/audit_manifests.py datasets/foliage_pm/manifest.json datasets/foliage_dm/manifest.json
+python datasets/audit_manifests.py datasets/foliage_pm/manifest.json datasets/foliage_dm/manifest.json
 ```
+
+#### Foundation weights
 
 Place the following foundation weights in `weights/`:
 
@@ -117,7 +145,7 @@ Place the following foundation weights in `weights/`:
 | `ViT-L-14.pt` | OpenAI CLIP ViT-L/14 | [Official CLIP repository](https://github.com/openai/CLIP) |
 | `convnext_tiny.pth` | ConvNeXt Tiny, ImageNet-1K V1 | torchvision |
 
-Obtain SAM3 weights through the official project's checkpoint access procedure. CLIP and RGB weights can be downloaded using their official loaders. Start Python with `docker compose run --rm sam-clip python`, then run:
+Obtain SAM3 weights through the official project's checkpoint access procedure. CLIP and RGB weights can be downloaded using their official loaders:
 
 ```python
 import clip
@@ -135,11 +163,11 @@ Use CLIP **ViT-L/14**, not the separately trained ViT-L/14@336px checkpoint. Inf
 
 ### Step 2: Training
 
-1. Edit `train_demo.sh` to set the task, dataset directory, weight paths, and training parameters. Select the host GPU in `compose.yaml`. Run Docker Compose commands from the repository root. All command-line options are listed in `cfg.py`.
+1. Edit `train_demo.sh` to set the GPU, task, dataset directory, weight paths, and training parameters. Run scripts from the repository root with the Python environment activated. All command-line options are listed in `cfg.py`.
 
 | Configuration | Script variable | Default | Note |
 | --- | --- | --- | --- |
-| Host GPU | `device_ids` in `compose.yaml` | `["0"]` | Select one GPU; container index remains `0` |
+| GPU | `CUDA_VISIBLE_DEVICES` | `0` | Select one GPU |
 | Task | `task_id` | `foliage_pm` | Must match an entry in `configs/tasks.json` |
 | Dataset directory | `dataset_dir` | `./datasets/foliage_pm` | Contains `manifest.json` |
 | Checkpoint directory | `checkpoint_dir` | `./runs/foliage_pm` | Saves best/latest checkpoints and training progress |
@@ -157,7 +185,7 @@ Training includes random flips, quarter-turn rotations, brightness/contrast/satu
 2. Run the training script:
 
 ```bash
-docker compose run --rm sam-clip bash train_demo.sh
+bash train_demo.sh
 ```
 
 To check the setup before a long run, set `stage="smoke"` and run the same script, then change it back to `stage="train"`. Repeating the training command with the same configuration and output directory resumes from the latest saved checkpoint.
@@ -166,10 +194,10 @@ The selected model is saved as `best.pth`; `latest.pth` stores the state for res
 
 ### Step 3: Inference & Evaluation
 
-1. Edit `inference_sam_clip.bash` to set `checkpoint`, `image_dir`, `output_dir`, and the three foundation-weight paths. The default checkpoint is `./runs/foliage_pm/best.pth`.
+1. Edit `inference_sam_clip.bash` to set `checkpoint`, `image_dir`, `output_dir`, GPU, and the three foundation-weight paths. The default checkpoint is `./runs/foliage_pm/best.pth`.
 
 ```bash
-docker compose run --rm sam-clip bash inference_sam_clip.bash
+bash inference_sam_clip.bash
 ```
 
 The input can be a single image or a directory of images. The task prompts and foreground threshold are loaded from the checkpoint. Masks are saved at the original image size as `<image_filename>.mask.png` with values `0` and `255`. Choose a new output directory for each run. Add `--save-probabilities` to the Python command to also save probability maps.
@@ -177,7 +205,7 @@ The input can be a single image or a directory of images. The task prompts and f
 2. Edit `eval_all.bash` to set `task_id`, `dataset_dir`, `prediction_dir`, and `split`, then run:
 
 ```bash
-docker compose run --rm sam-clip bash eval_all.bash
+bash eval_all.bash
 ```
 
 The evaluator reports image-mean foreground IoU, pooled foreground IoU, foreground Dice, and foreground/background mIoU. Results are printed and saved to `output_file`. The prediction directory must contain the images required by the chosen split. Folder inference is non-recursive; image basenames must be unique for evaluation.
@@ -187,28 +215,12 @@ After training has finished, the selected model can also be evaluated directly o
 To prepare a compact task checkpoint for sharing, optionally run:
 
 ```bash
-docker compose run --rm sam-clip python tools/export_checkpoint.py \
+python tools/export_checkpoint.py \
     --checkpoint ./runs/foliage_pm/best.pth \
     --output ./ckpt/foliage_pm.pth
 ```
 
 Both the training checkpoint and the exported task checkpoint can be used for inference. The exported checkpoint still requires the three matching foundation-weight files.
-
-To keep training running in the background:
-
-```bash
-docker compose run -d --name sam-clip-training sam-clip bash train_demo.sh
-docker logs -f sam-clip-training
-```
-
-After the process finishes, remove the stopped container with `docker rm sam-clip-training`. Its files under `runs/` remain on the host. Start a new training container with the same settings to resume from the latest complete checkpoint. Use a different container name and checkpoint directory for separate runs. Each teacher uses one GPU; this interface does not launch distributed training.
-
-To run CPU tests:
-
-```bash
-docker compose run --rm -e CUDA_VISIBLE_DEVICES= sam-clip python -m unittest discover -s tests -q
-```
-
 
 ## Acknowledgement
 
@@ -261,3 +273,4 @@ Please cite our paper if you find our codes or paper helpful
   keywords = {CLIP,Computer Vision,Powdery Mildew,SAM,Semantic Segmentation,Vineyard Management.}
 }
 ```
+
